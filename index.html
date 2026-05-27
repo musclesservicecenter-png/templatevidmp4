@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>استوديو Muscles Ultra Pro - التحديث الشامل</title>
+    <title>استوديو Muscles Ultra Pro - قمة الاستقرار والمؤثرات</title>
     <style>
         :root {
             --main-black: #0d0d0d;
@@ -185,7 +185,7 @@
 </head>
 <body>
 
-    <h1 style="color: white; margin-bottom: 25px;">🎬 استوديو Muscles Ultra Pro - صانع الفيديوهات الاحترافي</h1>
+    <h1 style="color: white; margin-bottom: 25px;">🎬 استوديو Muscles Ultra Pro - مصلح المؤثرات الكامل</h1>
 
     <div class="workspace">
         <div class="sidebar">
@@ -207,16 +207,6 @@
                     <tbody id="imagesList"></tbody>
                 </table>
                 <div style="margin-top: 8px; font-size: 12px; color: #888;">* إجمالي مدة الفيديو الكلية: <span id="total-duration-lbl" style="color:var(--accent-color); font-weight:bold;">0</span> ثانية.</div>
-            </div>
-
-            <div class="control-group">
-                <label style="color: #ffb300; font-weight: bold;">🎨 شكل قالب الخلفية (Background Template):</label>
-                <select id="bg-template">
-                    <option value="gym_dark" selected>القالب الرياضي المظلم (Dark Gym Grid)</option>
-                    <option value="fire_inferno">قالب اللهب والحماس الناري (Fire Inferno Gradient)</option>
-                    <option value="cyber_neon">قالب نيون سايبر فيوتشر (Cyberpunk Neon Glow)</option>
-                    <option value="stadium_lights">قالب الاستاد وكشافات المسرح (Stadium Spotlights)</option>
-                </select>
             </div>
 
             <div class="control-group">
@@ -324,7 +314,6 @@
         const logoInput = document.getElementById('logo-input');
         const audioInput = document.getElementById('audio-input');
         const effectSelect = document.getElementById('video-effect');
-        const bgTemplateSelect = document.getElementById('bg-template');
         const colorPicker = document.getElementById('accent-color-picker');
         const productSizeSlider = document.getElementById('product-size-slider');
         const productSizeVal = document.getElementById('product-size-val');
@@ -354,8 +343,11 @@
         let startTime = Date.now();
         let previewTimeOffset = 0;
 
-        productSizeSlider.oninput = () => { productSizeVal.innerText = productSizeSlider.value + "%"; };
-        logoSizeSlider.oninput = () => { logoSizeVal.innerText = logoSizeSlider.value + "px"; };
+        productSizeSlider.oninput = () => { productSizeVal.innerText = productSizeSlider.value + "%"; triggerImmediateDraw(); };
+        logoSizeSlider.oninput = () => { logoSizeVal.innerText = logoSizeSlider.value + "px"; triggerImmediateDraw(); };
+        effectSelect.onchange = () => { triggerImmediateDraw(); };
+        colorPicker.oninput = () => { triggerImmediateDraw(); };
+        logoPositionSelect.onchange = () => { triggerImmediateDraw(); };
 
         audioStartSlider.oninput = () => {
             if(parseInt(audioStartSlider.value) >= parseInt(audioEndSlider.value)) { audioStartSlider.value = parseInt(audioEndSlider.value) - 1; }
@@ -387,6 +379,7 @@
                         loadedCount++;
                         if (loadedCount === files.length) {
                             renderImagesTable();
+                            triggerImmediateDraw();
                         }
                     };
                 };
@@ -423,6 +416,7 @@
                     } else {
                         uploadedImages[idx][field] = e.target.value;
                     }
+                    triggerImmediateDraw();
                 };
             });
         }
@@ -430,13 +424,14 @@
         window.deleteImage = (index) => {
             uploadedImages.splice(index, 1);
             renderImagesTable();
+            triggerImmediateDraw();
         };
 
         logoInput.onchange = e => {
             const reader = new FileReader();
             reader.onload = ev => { 
                 imgLogo.src = ev.target.result; 
-                imgLogo.onload = () => { isLogoLoaded = true; } 
+                imgLogo.onload = () => { isLogoLoaded = true; triggerImmediateDraw(); } 
             };
             reader.readAsDataURL(e.target.files[0]);
         };
@@ -468,8 +463,13 @@
             return uploadedImages[uploadedImages.length - 1];
         }
 
+        function triggerImmediateDraw() {
+            if (!isPreviewPlaying && !isRendering) {
+                drawScene(previewTimeOffset);
+            }
+        }
+
         function hexToRgba(hex, alpha) {
-            // تصحيح دالة قراءة درجات الألوان لمنع انهيار الرسم البرمجي
             hex = hex.replace('#', '');
             let r = parseInt(hex.substring(0, 2), 16);
             let g = parseInt(hex.substring(2, 4), 16);
@@ -478,14 +478,13 @@
         }
 
         // =========================================================
-        // محرك رسم واحتساب قوالب الخلفيات والـ 21 إيفكت المتعددة
+        // محرك الرسم والجرافيكس المصلح والمعدل للأخطاء الإحداثية
         // =========================================================
         function drawScene(timeElapsed) {
             accentColor = colorPicker.value;
             document.documentElement.style.setProperty('--accent-color', accentColor);
 
             let effect = effectSelect.value;
-            let bgTemplate = bgTemplateSelect.value;
 
             ctx.filter = "none";
             if (effect === 'vhs') ctx.filter = "contrast(120%) saturate(80%) sepia(20%)";
@@ -493,64 +492,24 @@
             else if (effect === 'invert') ctx.filter = "invert(100%) hue-rotate(180deg)";
             else if (effect === 'mono') ctx.filter = "grayscale(100%) contrast(140%)";
 
-            // إعداد طبقة الألوان الأرضية لكل قالب (4 أشكال تمبلت مخصصة لـ Muscles)
-            if (bgTemplate === 'fire_inferno') {
-                let fireGrad = ctx.createLinearGradient(0, 0, 720, 720);
-                fireGrad.addColorStop(0, '#0a0500');
-                fireGrad.addColorStop(0.5, hexToRgba(accentColor, 0.3));
-                fireGrad.addColorStop(1, '#ffaa00');
-                ctx.fillStyle = fireGrad;
-            } else if (bgTemplate === 'cyber_neon') {
-                ctx.fillStyle = '#02000a';
-            } else if (bgTemplate === 'stadium_lights') {
-                ctx.fillStyle = '#050508';
-            } else {
-                // الكلاسيكي المظلم للمركز
-                if (effect === 'strobe' && Math.floor(timeElapsed / 60) % 2 === 0) { ctx.fillStyle = '#ffffff'; } 
-                else if (effect === 'flicker' && Math.floor(timeElapsed / 120) % 3 === 0) { ctx.fillStyle = '#151515'; } 
-                else { ctx.fillStyle = '#080808'; }
-            }
+            if (effect === 'strobe' && Math.floor(timeElapsed / 60) % 2 === 0) { ctx.fillStyle = '#ffffff'; } 
+            else if (effect === 'flicker' && Math.floor(timeElapsed / 120) % 3 === 0) { ctx.fillStyle = '#151515'; } 
+            else { ctx.fillStyle = '#080808'; }
             ctx.fillRect(0, 0, 720, 720);
 
-            // رسم الشبكات الفنية للملعب والجيم
-            if (bgTemplate === 'gym_dark' || bgTemplate === 'cyber_neon') {
-                ctx.strokeStyle = bgTemplate === 'cyber_neon' ? 'rgba(0,170,255,0.03)' : 'rgba(255,255,255,0.015)';
-                ctx.lineWidth = 1;
-                for(let i=0; i<720; i+=24) {
-                    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 720); ctx.stroke();
-                    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(720, i); ctx.stroke();
-                }
+            // الشبكة الهندسية الخلفية
+            ctx.strokeStyle = 'rgba(255,255,255,0.015)'; ctx.lineWidth = 1;
+            for(let i=0; i<720; i+=24) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 720); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(720, i); ctx.stroke();
             }
 
-            // رسم كشافات المسرح وقوالب الإضاءة الخلفية (تمبلت 4)
+            // هالة ضوء نيون النبض الكثيف (مُصلح)
             let glowRadius = 340 + 25 * Math.sin(timeElapsed * 0.006);
             let bgGlow = ctx.createRadialGradient(360, 320, 40, 360, 320, glowRadius);
-            
-            if (bgTemplate === 'cyber_neon') {
-                bgGlow.addColorStop(0, hexToRgba(accentColor, 0.3));
-                bgGlow.addColorStop(0.6, 'rgba(0, 150, 255, 0.15)');
-                bgGlow.addColorStop(1, 'transparent');
-            } else if (bgTemplate === 'stadium_lights') {
-                bgGlow.addColorStop(0, '#ffffff');
-                bgGlow.addColorStop(0.3, hexToRgba(accentColor, 0.4));
-                bgGlow.addColorStop(1, 'transparent');
-            } else {
-                bgGlow.addColorStop(0, hexToRgba(accentColor, effect === 'neon' ? 0.45 : 0.25));
-                bgGlow.addColorStop(1, 'transparent');
-            }
+            bgGlow.addColorStop(0, hexToRgba(accentColor, effect === 'neon' ? 0.45 : 0.25));
+            bgGlow.addColorStop(1, 'transparent');
             ctx.fillStyle = bgGlow; ctx.fillRect(0, 0, 720, 720);
-
-            // واجهة الانتظار الترحيبية لمنع الشاشة السوداء
-            if (uploadedImages.length === 0) {
-                ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
-                ctx.fillRect(50, 240, 620, 180);
-                ctx.strokeStyle = accentColor; ctx.lineWidth = 2; ctx.strokeRect(50, 240, 620, 180);
-                ctx.font = "bold 26px Segoe UI"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
-                ctx.fillText("🏋️ MUSCLES CENTER STUDIO 🏋️", 360, 305);
-                ctx.font = "18px Segoe UI"; ctx.fillStyle = "#888";
-                ctx.fillText("في انتظار رفع المنتجات لبدء التصميم والمونتاج...", 360, 360);
-                return; 
-            }
 
             if (effect === 'smoke') {
                 ctx.fillStyle = hexToRgba(accentColor, 0.05);
@@ -563,63 +522,10 @@
                 for(let l=0; l<15; l++) { let lx = (l * 65 + timeElapsed * 0.5) % 720; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx - 40, 560); ctx.stroke(); }
             }
 
-            ctx.save();
-            let scale = productSizeSlider.value / 100;
-            let translateX = 0; let translateY = 0; let rotationAngle = 0;
+            // رسم المنتجات مع الحركات المصححة
+            drawTimelineProducts(timeElapsed);
 
-            let currentNode = getCurrentTimelineNode(timeElapsed);
-
-            if (currentNode && currentNode.img) {
-                let activeImg = currentNode.img;
-
-                if (effect === 'none') {
-                    translateX = 0; translateY = 0; rotationAngle = 0;
-                } else if (effect === 'zoom') { 
-                    scale *= 0.95 + 0.08 * Math.sin(timeElapsed * 0.005); 
-                } else if (effect === 'slide') {
-                    let prog = Math.min((timeElapsed % (currentNode.duration * 1000)) / 800, 1);
-                    let easeOut = 1 - Math.pow(1 - prog, 4); translateX = (1 - easeOut) * 500;
-                } else if (effect === 'shake') {
-                    if (Math.floor(timeElapsed / 80) % 2 === 0) { translateX = (Math.random() - 0.5) * 18; translateY = (Math.random() - 0.5) * 18; }
-                } else if (effect === 'rotate3d') { rotationAngle = 0.08 * Math.sin(timeElapsed * 0.004); } 
-                else if (effect === 'float') { translateY = 15 * Math.sin(timeElapsed * 0.003); } 
-                else if (effect === 'bounce') {
-                    let bounceProg = Math.abs(Math.sin(timeElapsed * 0.004)); translateY = -30 * bounceProg; scale *= 1 + (1 - bounceProg) * 0.05;
-                } else if (effect === 'glitch') {
-                    if (Math.floor(timeElapsed / 150) % 3 === 0) {
-                        translateX = (Math.random() - 0.5) * 30; ctx.fillStyle = hexToRgba('#ffffff', 0.2); ctx.fillRect(0, (Math.random()*500), 720, 8);
-                    }
-                } else if (effect === 'heartbeat') {
-                    scale *= (timeElapsed % 800 < 150 || (timeElapsed % 800 > 250 && timeElapsed % 800 < 400)) ? 1.08 : 0.98;
-                } else if (effect === 'spin') { ctx.translate(360, 320); ctx.rotate(timeElapsed * 0.001); ctx.translate(-360, -320); }
-
-                if (effect === 'neon') { ctx.shadowColor = accentColor; ctx.shadowBlur = 45 + 20 * Math.sin(timeElapsed * 0.008); }
-
-                ctx.translate(360 + translateX, 320 + translateY);
-                ctx.rotate(rotationAngle);
-                ctx.scale(scale, scale);
-
-                const imgRatio = activeImg.width / activeImg.height;
-                let dW = 420; let dH = 420 / imgRatio;
-                if (dH > 420) { dH = 420; dW = 420 * imgRatio; }
-
-                if (effect === 'rgbsplit') {
-                    ctx.globalCompositeOperation = "screen";
-                    ctx.drawImage(activeImg, -dW/2 - 6, -dH/2, dW, dH); ctx.drawImage(activeImg, -dW/2 + 6, -dH/2, dW, dH);
-                }
-                
-                ctx.globalCompositeOperation = "source-over";
-                ctx.drawImage(activeImg, -dW/2, -dH/2, dW, dH);
-                ctx.shadowBlur = 0;
-            }
-            ctx.restore();
-
-            if (effect === 'vignette') {
-                let vig = ctx.createRadialGradient(360, 360, 240, 360, 360, 500);
-                vig.addColorStop(0, 'transparent'); vig.addColorStop(1, 'rgba(0,0,0,0.9)');
-                ctx.fillStyle = vig; ctx.fillRect(0, 0, 720, 720);
-            }
-
+            // رسم اللوجو الثابت بناء على إحداثيات الصفحة وليس مصفوفة تحويل المنتج
             if (isLogoLoaded) {
                 ctx.save();
                 let logoSize = parseInt(logoSizeSlider.value); let pos = logoPositionSelect.value;
@@ -639,24 +545,183 @@
                 ctx.restore();
             }
 
-            // يافطة النصوص السفلية
+            drawDynamicTexts(timeElapsed);
+        }
+
+        // محرك المونتاج المصحح لفصل الـ Coordinate Transforms عن الصور
+        function drawTimelineProducts(timeMs) {
+            if (uploadedImages.length === 0) {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+                ctx.fillRect(50, 240, 620, 180);
+                ctx.strokeStyle = accentColor; ctx.lineWidth = 2; ctx.strokeRect(50, 240, 620, 180);
+                ctx.font = "bold 26px Segoe UI"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+                ctx.fillText("🏋️ MUSCLES CENTER STUDIO 🏋️", 360, 305);
+                ctx.font = "18px Segoe UI"; ctx.fillStyle = "#888";
+                ctx.fillText("في انتظار رفع المنتجات لبدء التصميم والمونتاج...", 360, 360);
+                return;
+            }
+
+            let totalDurationSeconds = parseFloat(document.getElementById('total-duration-lbl').innerText || 0);
+            if(totalDurationSeconds === 0) return;
+            
+            let currentSec = (timeMs / 1000) % totalDurationSeconds;
+            let accumulatedSec = 0;
+            let currentNode = null;
+            let currentIndex = -1;
+
+            for (let i = 0; i < uploadedImages.length; i++) {
+                let start = accumulatedSec;
+                let end = accumulatedSec + uploadedImages[i].duration;
+                if (currentSec >= start && currentSec < end) {
+                    currentNode = uploadedImages[i];
+                    currentIndex = i;
+                    break;
+                }
+                accumulatedSec += uploadedImages[i].duration;
+            }
+
+            if (!currentNode) {
+                currentNode = uploadedImages[uploadedImages.length - 1];
+                currentIndex = uploadedImages.length - 1;
+            }
+
+            let nextIndex = (currentIndex + 1) % uploadedImages.length;
+            let nextNode = uploadedImages[nextIndex];
+
+            let effect = effectSelect.value;
+            let baseScale = productSizeSlider.value / 100;
+            let timeInCurrent = currentSec - (accumulatedSec - currentNode.duration); 
+            let currentDuration = currentNode.duration;
+            let crossFadeTime = 0.8; 
+
+            let currentAlpha = 1.0;
+            let nextAlpha = 0.0;
+
+            if (timeInCurrent > (currentDuration - crossFadeTime)) {
+                let fadeOutProgress = (timeInCurrent - (currentDuration - crossFadeTime)) / crossFadeTime;
+                currentAlpha = 1.0 - fadeOutProgress;
+                nextAlpha = fadeOutProgress;
+            }
+
+            // رسم الصورة الحالية بالحركة المصححة في مركز الـ Canvas الصحيح
+            if (currentAlpha > 0) {
+                ctx.save();
+                ctx.globalAlpha = currentAlpha;
+                ctx.translate(360, 320); // التوجيه لمركز الرسم الفعلي
+                applyAnimationTransform(effect, timeMs, currentNode, baseScale);
+                drawSingleImage(currentNode.img, effect);
+                ctx.restore();
+            }
+
+            // رسم الصورة التالية المتداخلة بالـ Fade الناعم مع تصفير الإحداثيات
+            if (nextAlpha > 0) {
+                ctx.save();
+                ctx.globalAlpha = nextAlpha;
+                ctx.translate(360, 320); 
+                applyAnimationTransform(effect, timeMs + 100, nextNode, baseScale); 
+                drawSingleImage(nextNode.img, effect);
+                ctx.restore();
+            }
+        }
+
+        // تطبيق التحويلات الحركية الـ 21 المصححة قطعيًا لمنع الـ Off-screen الـ Crash
+        function applyAnimationTransform(effect, timeMs, node, baseScale) {
+            let scale = baseScale;
+            let translateX = 0;
+            let translateY = 0;
+            let rotationAngle = 0;
+
+            if (effect === 'none') {
+                translateX = 0; translateY = 0; rotationAngle = 0;
+            } else if (effect === 'zoom') { 
+                scale *= 0.95 + 0.08 * Math.sin(timeMs * 0.005); 
+            } else if (effect === 'slide') {
+                let prog = Math.min((timeMs % (node.duration * 1000)) / 800, 1);
+                let easeOut = 1 - Math.pow(1 - prog, 4); translateX = (1 - easeOut) * 500;
+            } else if (effect === 'shake') {
+                if (Math.floor(timeMs / 80) % 2 === 0) { translateX = (Math.random() - 0.5) * 18; translateY = (Math.random() - 0.5) * 18; }
+            } else if (effect === 'rotate3d') { rotationAngle = 0.08 * Math.sin(timeMs * 0.004); } 
+            else if (effect === 'float') { translateY = 15 * Math.sin(timeMs * 0.003); } 
+            else if (effect === 'bounce') {
+                let bounceProg = Math.abs(Math.sin(timeMs * 0.004)); translateY = -30 * bounceProg; scale *= 1 + (1 - bounceProg) * 0.05;
+            } else if (effect === 'glitch') {
+                if (Math.floor(timeMs / 150) % 3 === 0) {
+                    translateX = (Math.random() - 0.5) * 30;
+                }
+            } else if (effect === 'heartbeat') {
+                scale *= (timeMs % 800 < 150 || (timeMs % 800 > 250 && timeMs % 800 < 400)) ? 1.08 : 0.98;
+            } else if (effect === 'spin') { ctx.rotate(timeMs * 0.001); }
+
+            ctx.translate(translateX, translateY);
+            ctx.rotate(rotationAngle);
+            ctx.scale(scale, scale);
+        }
+
+        function drawSingleImage(activeImg, effect) {
+            const imgRatio = activeImg.width / activeImg.height;
+            let dW = 420; let dH = 420 / imgRatio;
+            if (dH > 420) { dH = 420; dW = 420 * imgRatio; }
+            
+            // حقن تشعيع النيون الكثيف والواضح والمصلح حول المنتج (إيفكت 2 ليزر كثيف)
+            if (effect === 'neon') {
+                ctx.shadowColor = accentColor;
+                ctx.shadowBlur = 45 + 20 * Math.sin(Date.now() * 0.008);
+                ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+            } else {
+                ctx.shadowColor = 'black'; ctx.shadowBlur = 20;
+            }
+
+            if (effect === 'rgbsplit') {
+                ctx.save();
+                ctx.globalCompositeOperation = "screen";
+                ctx.drawImage(activeImg, -dW/2 - 8, -dH/2, dW, dH);
+                ctx.drawImage(activeImg, -dW/2 + 8, -dH/2, dW, dH);
+                ctx.restore();
+            }
+            
+            ctx.drawImage(activeImg, -dW/2, -dH/2, dW, dH);
+            ctx.shadowBlur = 0; // تصفير دائم لحماية بقية الإطارات
+        }
+
+        function drawDynamicTexts(timeMs) {
             ctx.fillStyle = 'rgba(14,14,14,0.94)'; ctx.fillRect(40, 580, 640, 110);
             ctx.strokeStyle = accentColor; ctx.lineWidth = 3; ctx.strokeRect(40, 580, 640, 110);
 
-            let activeName = currentNode ? currentNode.name : "MUSCLES PRODUCTS";
-            let activePrice = currentNode ? currentNode.price : "أقوى عروض المكملات في مصر 🔥";
+            let currentNode = getCurrentTimelineNode(timeMs);
+            if (!currentNode) return;
 
+            let totalDurationSeconds = parseFloat(document.getElementById('total-duration-lbl').innerText || 0);
+            if(totalDurationSeconds === 0) return;
+            let currentSec = (timeMs / 1000) % totalDurationSeconds;
+            let accumulatedSec = 0;
+            for (let i = 0; i < uploadedImages.length; i++) {
+                if (uploadedImages[i] === currentNode) break;
+                accumulatedSec += uploadedImages[i].duration;
+            }
+
+            let activeName = currentNode.name;
+            let activePrice = currentNode.price;
+
+            let textAlpha = 1.0;
+            let timeInCurrent = currentSec - accumulatedSec;
+            let crossFadeTime = 0.8;
+
+            if (timeInCurrent > (currentNode.duration - crossFadeTime)) {
+                let fadeProg = (timeInCurrent - (currentNode.duration - crossFadeTime)) / crossFadeTime;
+                textAlpha = 1.0 - fadeProg;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = textAlpha;
             ctx.font = "bold 28px Segoe UI"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
             ctx.fillText(activeName.toUpperCase(), 360, 622);
-
             ctx.font = "bold 22px Segoe UI"; ctx.fillStyle = accentColor;
             ctx.fillText(activePrice, 360, 665);
+            ctx.restore();
         }
 
-        // الـ Loop الزمني التلقائي المحدث والمحمي بالكامل
         function loop() {
             let timeElapsed = isPreviewPlaying ? (Date.now() - startTime + previewTimeOffset) : previewTimeOffset;
-            drawScene(timeElapsed);
             
             if (isPreviewPlaying) {
                 let totalDurationMs = parseFloat(document.getElementById('total-duration-lbl').innerText || 0) * 1000;
@@ -670,8 +735,10 @@
                         audioSourceNode.connect(audioContext.destination);
                         audioSourceNode.start(0, parseFloat(audioStartSlider.value), totalDurationMs/1000);
                     }
+                    timeElapsed = 0; 
                 }
             }
+            drawScene(timeElapsed);
             animationFrameId = requestAnimationFrame(loop);
         }
         loop();
@@ -717,20 +784,11 @@
             }
         };
 
-        function triggerImmediateDraw() {
-            if (!isPreviewPlaying && !isRendering) {
-                drawScene(previewTimeOffset);
-            }
-        }
-
-        // =========================================================
-        // محرك التصدير السينمائي السريع وفك التجميد (MP4 Engine)
-        // =========================================================
         renderBtn.onclick = async () => {
             if (uploadedImages.length === 0) { alert('برجاء رفع منتجات أولاً!'); return; }
-            if (isPreviewPlaying) { previewBtn.click(); } 
+            if(isPreviewPlaying) { previewBtn.click(); }
 
-            isRendering = true; 
+            cancelAnimationFrame(animationFrameId);
             renderBtn.disabled = true;
             progressBox.style.display = 'block';
 
@@ -762,7 +820,7 @@
                 const videoURL = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = videoURL;
-                a.download = uploadedImages[0].name.replace(/ /g, "_") + '_Campaign_Stable.mp4';
+                a.download = uploadedImages[0].name.replace(/ /g, "_") + '_Campaign_Ultra.mp4';
                 a.click();
 
                 renderBtn.disabled = false;
@@ -770,7 +828,7 @@
                 progressBar.style.width = '0%';
                 previewTimeOffset = 0;
                 startTime = Date.now();
-                isRendering = false;
+                loop();
             };
 
             mediaRecorder.start();
@@ -783,7 +841,7 @@
 
                     let percent = Math.floor((currentFrame / totalFrames) * 100);
                     progressBar.style.width = percent + '%';
-                    progressText.innerText = `جاري التصدير والدمج بأعلى دقة: ${percent}%`;
+                    progressText.innerText = `جاري معالجة وتصدير فيديو المونتاج المطور بدقة: ${percent}%`;
 
                     currentFrame++;
                     setTimeout(renderVideoFrame, 1000 / fps);
